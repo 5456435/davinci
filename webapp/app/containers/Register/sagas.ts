@@ -1,5 +1,5 @@
-import {SIGNUP, SEND_MAIL_AGAIN} from './constants'
-import { signupSuccess, signupError, sendMailAgainSuccess, sendMailAgainFail } from './actions'
+import {SIGNUP, DIRECT_SIGNUP, SEND_MAIL_AGAIN} from './constants'
+import { signupSuccess, signupError, directSignupSuccess, directSignupError, sendMailAgainSuccess, sendMailAgainFail } from './actions'
 import request from 'utils/request'
 import api from 'utils/api'
 import { errorHandler } from 'utils/util'
@@ -26,6 +26,28 @@ export function* signup (action): IterableIterator<any> {
     errorHandler(err)
   }
 }
+
+export function* directSignup (action): IterableIterator<any> {
+  const {username, email, password, resolve} = action.payload
+  try {
+    const asyncData = yield call(request, {
+      method: 'post',
+      url: `${api.signup}/direct`,
+      data: {
+        username,
+        email,
+        password
+      }
+    })
+    const resPayload = asyncData.payload
+    yield put(directSignupSuccess())
+    resolve(resPayload)
+  } catch (err) {
+    yield put(directSignupError())
+    errorHandler(err)
+  }
+}
+
 export function* sendMailAgain (action): IterableIterator<any> {
   const {email, resolve} = action.payload
   try {
@@ -50,6 +72,7 @@ export function* sendMailAgain (action): IterableIterator<any> {
 export default function* rootGroupSaga (): IterableIterator<any> {
   yield all([
     takeLatest(SIGNUP, signup as any),
+    takeLatest(DIRECT_SIGNUP, directSignup as any),
     takeLatest(SEND_MAIL_AGAIN, sendMailAgain as any)
   ])
 }

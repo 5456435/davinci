@@ -159,6 +159,68 @@ public class UserServiceImpl extends BaseEntityService implements UserService {
 		}
     }
     
+    @Override
+    @Transactional
+    public User directRegist(UserRegist userRegist) throws ServerException {
+        
+    	String username = userRegist.getUsername();
+        //用户名是否已经注册
+        if (isExist(username, null, null)) {
+            log.info("the username {} has been registered", username);
+            throw new ServerException("the username:" + username + " has been registered");
+        }
+        
+        String email = userRegist.getEmail();
+        //邮箱是否已经注册
+        if (isExist(email, null, null)) {
+        	log.info("the email {} has been registered", email);
+            throw new ServerException("the email:" + email + " has been registered");
+        }
+        
+        BaseLock usernameLock = getLock(entity, username, null);
+		if (usernameLock != null && !usernameLock.getLock()) {
+			alertNameTaken(entity, username);
+		}
+		
+        BaseLock emailLock = null;
+        if (!username.toLowerCase().equals(email.toLowerCase())) {
+        	emailLock =getLock(entity, email, null);
+        }
+
+        if (emailLock != null && !emailLock.getLock()) {
+			alertNameTaken(entity, email);
+		}
+		
+		try {
+			User user = new User();
+	        //密码加密
+	        userRegist.setPassword(BCrypt.hashpw(userRegist.getPassword(), BCrypt.gensalt()));
+	        BeanUtils.copyProperties(userRegist, user);
+	        // 设置用户为已激活状态
+	        user.setActive(true);
+	        //添加用户
+	        if (userMapper.insert(user) <= 0) {
+	            log.info("direct regist fail: {}", userRegist.toString());
+	            throw new ServerException("direct regist fail: unspecified error");
+	        }
+	        
+	        // 直接注册成功，创建默认组织
+            String orgName = user.getUsername() + "'s Organization";
+            Organization organization = new Organization(orgName, null, user.getId());
+            organizationMapper.insert(organization);
+
+            // 关联用户和组织，创建人是组织的owner
+            RelUserOrganization relUserOrganization = new RelUserOrganization(organization.getId(), user.getId(),
+                    UserOrgRoleEnum.OWNER.getRole());
+            relUserOrganizationMapper.insert(relUserOrganization);
+            
+            return user;
+		}finally {
+			releaseLock(usernameLock);
+			releaseLock(emailLock);
+		}
+    }
+    
 	protected void alertNameTaken(CheckEntityEnum entity, String name) throws ServerException {
 		log.warn("the {} username or email ({}) has been registered", entity.getSource(), name);
 		throw new ServerException("the " + entity.getSource() + " username or email has been registered");

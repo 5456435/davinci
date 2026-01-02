@@ -44,6 +44,8 @@ public interface UserService extends CheckEntityService {
 
     User regist(UserRegist userRegist) throws ServerException;
 
+    User directRegist(UserRegist userRegist) throws ServerException;
+
     boolean sendMail(String email, User user) throws ServerException;
 
     ResultMap changeUserPassword(User user, String oldPassword, String password, HttpServletRequest request);
