@@ -78,6 +78,26 @@ public class UserController extends BaseController {
         return ResponseEntity.ok(new ResultMap().success().payload(tokenUtils.generateToken(user)));
     }
 
+    /**
+     * 用户直接注册（跳过邮件激活）
+     *
+     * @param userRegist
+     * @param bindingResult
+     * @return
+     */
+    @ApiOperation(value = "direct register user without email activation")
+    @AuthIgnore
+    @PostMapping(value = "/direct", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity directRegist(@Valid @RequestBody UserRegist userRegist, @ApiIgnore BindingResult bindingResult) {
+
+        if (bindingResult.hasErrors()) {
+            ResultMap resultMap = new ResultMap().fail().message(bindingResult.getFieldErrors().get(0).getDefaultMessage());
+            return ResponseEntity.status(resultMap.getCode()).body(resultMap);
+        }
+        User user = userService.directRegist(userRegist);
+        return ResponseEntity.ok(new ResultMap().success().payload(tokenUtils.generateToken(user)));
+    }
+
 
     /**
      * 用户激活
